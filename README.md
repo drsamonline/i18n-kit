@@ -2,7 +2,7 @@
 
 <!-- visual:start -->
 <p align="center">
-  <img src="assets/readme/card.svg" alt="i18n-kit: the gettext pipeline for browser apps — extract, normalise, measure coverage, hand off as PO." width="100%">
+  <img src="assets/readme/card.svg" alt="i18n-kit: Offline-first, open source - no account, no telemetry." width="100%">
 </p>
 <!-- visual:end -->
 
