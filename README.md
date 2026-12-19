@@ -7,7 +7,14 @@
 <!-- visual:end -->
 
 [![test](https://github.com/drsamonline/i18n-kit/actions/workflows/test.yml/badge.svg)](https://github.com/drsamonline/i18n-kit/actions/workflows/test.yml)
-[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
+<a href="LICENSE"><img alt="licence: PolyForm NC 1.0.0" src="docs/assets/badge-licence.svg"></a>
+<img alt="tests: 82 passing" src="docs/assets/badge-tests.svg">
+<img alt="deps: 0 runtime" src="docs/assets/badge-deps.svg">
+
+<!-- The CI badge above is GitHub's own live status and stays a remote image, because it is data.
+     The three here are claims about this repository, so they are drawn locally by badge-kit:
+     an offline-first kit whose README asks an image service to describe it has broken its own
+     promise on the first screen. -->
 
 **The gettext pipeline a browser app actually needs.** Zero dependencies, one file, works
 offline in Node and in a page.
