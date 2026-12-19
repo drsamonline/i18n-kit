@@ -139,5 +139,26 @@ ok("the sheet names the placeholders to keep", sheet.indexOf("`{name}`") !== -1)
 ok("the sheet says why they matter", sheet.indexOf("must appear in the translation unchanged") !== -1);
 ok("the sheet escapes a pipe so the table survives", I18n.handoff({ en: { k: "a | b" }, hi: {} }, "hi").indexOf("a \\| b") !== -1);
 
+
+/* ---------- the landing page, which every sibling kit publishes and this one did not
+ *
+ * The 2026-12-19 estate page-guard reported this kit MISSING landing while web-kit,
+ * game-kit, art-kit, audio-kit, export-kit, widgets-kit and print-kit all publish
+ * docs/index.html. The page is asserted here for the two things a landing page gets
+ * wrong quietly: it reaches for a CDN, and it drifts away from the API it documents.
+ */
+const fsPage = require("fs");
+const pagePath = path.join(__dirname, "docs", "index.html");
+const page = fsPage.existsSync(pagePath) ? fsPage.readFileSync(pagePath, "utf8") : "";
+ok("the kit has a landing page", page.length > 2000, `${page.length} bytes`);
+ok("the page is one file: no external script", !/<script[^>]+src=/i.test(page));
+ok("no external stylesheet", !/<link[^>]+rel=["']?stylesheet/i.test(page));
+ok("nothing is fetched at runtime",
+   !/(src|href)=["']https?:\/\/[^"']*\.(js|css|woff2?|png|jpe?g|svg)/i.test(page));
+ok("it names the real entry points",
+   ["extract(", "catalog(", "merge(", "coverage(", "check(", "toPO(", "runtime(", "handoff(", "data-i18n"].every(f => page.includes(f)));
+ok("it states the licence it actually ships under", page.includes("PolyForm Noncommercial"));
+ok("and says what it refuses", page.includes("Counted as <strong>not"));
+
 console.log("\n  " + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

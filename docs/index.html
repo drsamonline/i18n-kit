@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>i18n-kit — the gettext pipeline a browser app actually needs</title>
+<meta name="description" content="i18n-kit extracts t(key, fallback) calls, checks translations for dropped placeholders, blank strings, missing sources and orphans, and round-trips PO. Zero dependencies, one file, offline.">
+<style>
+  :root{--bg:#0f1115;--card:#171a21;--ink:#e7e9ee;--mut:#9aa3b2;--line:#252a34;--acc:#22c55e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header,main,footer{max-width:820px;margin:0 auto;padding:24px 20px}
+  h1{margin:0 0 6px;font-size:26px;letter-spacing:-.01em}
+  h2{font-size:17px;margin:34px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  p{margin:0 0 12px}
+  .mut{color:var(--mut)}
+  .lead{font-size:17px;color:#c9ced9}
+  a{color:#7dd3fc}
+  code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+  code{background:#1d222b;border:1px solid var(--line);border-radius:6px;padding:1px 5px}
+  pre{background:#12151b;border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;margin:0 0 14px}
+  pre code{background:none;border:0;padding:0}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 14px}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--mut);font-weight:600}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--mut);margin:0 6px 6px 0}
+  footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px}
+  ul{margin:0 0 14px;padding-left:20px}
+  li{margin:0 0 6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>i18n-kit</h1>
+  <p class="lead">The <strong>gettext pipeline</strong> a browser app actually needs: extract the keys, check the translations, hand them to a translator, ship a flat dict. Zero dependencies, one file, works in Node and in a page.</p>
+  <p>
+    <span class="pill">offline</span>
+    <span class="pill">no account</span>
+    <span class="pill">no telemetry</span>
+    <span class="pill">zero dependencies</span>
+  </p>
+</header>
+
+<main>
+  <h2>Why it exists</h2>
+  <p>Translation tooling assumes a build step and a runtime. A single-file app has neither, so the
+  catalogue drifts: a placeholder is dropped from one string, a row ships blank, a key nobody uses
+  any more stays in the file for ever. None of that shows up as an error — it shows up as
+  <code>Hello , you have items</code> on a screen.</p>
+  <p>This kit is the four checks that catch those, plus the PO round-trip a translator needs, in one
+  file that a page can load with a <code>&lt;script&gt;</code> tag.</p>
+
+  <h2>Use it</h2>
+<pre><code>const I18n = require("./i18n-kit.js");
+
+const keys = I18n.extract(source);        // t("key", "Fallback"), data-i18n="key"
+const cat  = I18n.catalog(keys);          // { en: { "nav.search": "Search" } }
+const hi   = I18n.merge(cat, { hi: { "nav.search": "खोजें" } });
+
+I18n.coverage(hi, { langs: ["hi"] });     // total, translated, percent, missing
+I18n.check(hi);                           // [] when shippable, defects otherwise
+I18n.toPO(hi, "hi");                      // translator handoff, and back
+I18n.runtime(hi, "hi");                   // the flat dict web-kit's Loom.i18n reads
+I18n.handoff(hi, "hi");                   // a markdown sheet for a reviewer</code></pre>
+<pre><code>node cli.js extract  src/ --out catalog.json
+node cli.js coverage catalog.json --langs hi,gu
+node cli.js check    catalog.json          # exit 1 on any defect, so CI can gate on it</code></pre>
+
+  <h2>The four defects it refuses to hide</h2>
+  <table>
+    <tr><th>Defect</th><th>Why it matters</th></tr>
+    <tr><td>A translation that drops <code>{name}</code></td>
+        <td>The screen shows a broken sentence — or the app throws. Counted as <strong>not
+        translated</strong>, not as done.</td></tr>
+    <tr><td>A whitespace-only translation</td>
+        <td>Ships as a blank label. Counted as <strong>empty</strong>, never as translated.</td></tr>
+    <tr><td>A key with no English source</td>
+        <td>A translator has nothing to translate <em>from</em>. Reported, and it still round-trips
+        through PO so somebody can fix it.</td></tr>
+    <tr><td>A key that is no longer in the source</td>
+        <td>An <strong>orphan</strong>: text nobody will see, and a catalogue that grows for ever.</td></tr>
+  </table>
+  <p><code>check</code> exits 1 on any of them, which is what makes it a gate rather than a report.</p>
+
+  <h2>What it extracts, and nothing else</h2>
+  <p>A <code>t("nav.search", "Search")</code> call takes its fallback from the second argument; a
+  <code>data-i18n="nav.search"</code> attribute takes it from the element's text. A key inside a
+  comment is <strong>not</strong> a key, and a <code>://</code> in a string is not a comment —
+  because a commented-out string sends a translator to translate a sentence no user will ever see.</p>
+
+  <h2>Verified</h2>
+  <p><code>node test-node.js</code> 54 passed, 0 failed · <code>node test-cli.js</code> 28 passed,
+  0 failed. Both run on every push, and the page you are reading is asserted by the first of them.</p>
+
+  <h2>Honest limits</h2>
+  <ul>
+    <li>One placeholder syntax: <code>{name}</code> (<code>{{name}}</code> is accepted and
+    normalised). Three conventions in one kit is how a translator gets a string with the wrong braces.</li>
+    <li>Extraction is a scanner, not a parser. <code>t("nav." + which)</code> is invisible to it, and
+    no static tool can see it — say the keys out loud in the source.</li>
+    <li>PO support covers <code>msgctxt</code>, <code>msgid</code>, <code>msgstr</code> and the
+    untranslated flag. Plurals and fuzzy matching are refused rather than half-read.</li>
+  </ul>
+
+</main>
+
+<footer>
+  <p>PolyForm Noncommercial 1.0.0. (c) 2026 Dr Sohil Momin. This page is one file, served
+  from <code>docs/</code> on GitHub Pages; it fetches nothing.</p>
+</footer>
+</body>
+</html>
